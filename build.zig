@@ -33,7 +33,7 @@ pub fn build(b: *std.Build) !void {
         .pdb_dir = .disabled,
         .implib_dir = .disabled,
     });
-    b.default_step.dependOn(&install.step);
+    b.getInstallStep().dependOn(&install.step);
 
     // C test setup
     if (target.result.os.tag == .linux) {
@@ -60,12 +60,14 @@ pub fn build(b: *std.Build) !void {
         test_exe.root_module.addIncludePath(b.path("src"));
         test_exe.root_module.linkLibrary(fzf_lib);
 
-        const examiner_upstream = try b.dependencyLazy("examiner", .{});
-        const examiner_lib = examiner_lib_gen(b, examiner_upstream, target, optimize);
-        test_exe.root_module.addIncludePath(examiner_upstream.path("src"));
-        test_exe.root_module.linkLibrary(examiner_lib);
+        // const examiner_upstream = try b.dependencyLazy("examiner", .{});
+        if (b.dependencyStep(test_step, "examiner", .{})) |examiner_upstream| {
+            const examiner_lib = examiner_lib_gen(b, examiner_upstream, target, optimize);
+            test_exe.root_module.addIncludePath(examiner_upstream.path("src"));
+            test_exe.root_module.linkLibrary(examiner_lib);
 
-        test_step.dependOn(&b.addRunArtifact(test_exe).step);
+            test_step.dependOn(&b.addRunArtifact(test_exe).step);
+        }
     }
 }
 
